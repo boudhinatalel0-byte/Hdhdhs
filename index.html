@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SmartEarn Pro - Tunisia</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-gold: #FFD700;
+            --dark-bg: #0A0A0B;
+            --card-bg: #161618;
+            --text-main: #ffffff;
+            --text-dim: #8e8e93;
+            --success: #34c759;
+            --glass: rgba(18, 18, 20, 0.95);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Tajawal', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--dark-bg); color: var(--text-main); padding-bottom: 100px; }
+
+        /* --- UI Components --- */
+        header {
+            background: var(--glass); backdrop-filter: blur(20px);
+            padding: 20px; display: flex; justify-content: space-between;
+            align-items: center; position: sticky; top: 0; z-index: 1000;
+            border-bottom: 1px solid rgba(255, 215, 0, 0.1);
+        }
+
+        .points-display {
+            background: linear-gradient(45deg, #FFD700, #B8860B);
+            color: #000; padding: 8px 15px; border-radius: 12px;
+            font-weight: 900; display: flex; align-items: center; gap: 8px;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.2);
+        }
+
+        .container { padding: 15px; }
+
+        /* Wallet Card */
+        .wallet-card {
+            background: var(--card-bg); border-radius: 25px; padding: 25px;
+            text-align: center; border: 1px solid #222; margin-bottom: 20px;
+        }
+        .money-val { font-size: 32px; font-weight: 900; color: var(--primary-gold); margin: 10px 0; }
+
+        /* Convert Section */
+        .convert-box {
+            background: rgba(52, 199, 89, 0.1); border: 1px solid var(--success);
+            padding: 20px; border-radius: 20px; margin-bottom: 25px; text-align: center;
+        }
+
+        /* Task List */
+        .task-card {
+            background: var(--card-bg); border-radius: 18px; padding: 15px;
+            margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;
+            border: 1px solid #222;
+        }
+        .task-info { display: flex; align-items: center; gap: 12px; }
+        .task-icon { width: 45px; height: 45px; background: #222; border-radius: 12px; display: flex; justify-content: center; align-items: center; color: var(--primary-gold); }
+        .reward-points { color: var(--primary-gold); font-weight: 900; }
+
+        /* Buttons */
+        .btn { padding: 15px; border-radius: 15px; border: none; font-weight: 900; cursor: pointer; transition: 0.3s; width: 100%; }
+        .btn-gold { background: var(--primary-gold); color: #000; }
+        .btn-gold:disabled { background: #333; color: #666; }
+
+        /* Bottom Nav */
+        nav {
+            position: fixed; bottom: 0; width: 100%; height: 80px;
+            background: var(--glass); border-top: 1px solid #222;
+            display: flex; justify-content: space-around; align-items: center;
+        }
+        .nav-item { text-align: center; color: var(--text-dim); font-size: 11px; }
+        .nav-item.active { color: var(--primary-gold); }
+        .nav-item i { font-size: 20px; margin-bottom: 5px; display: block; }
+
+        /* Modals */
+        .modal {
+            position: fixed; inset: 0; background: var(--dark-bg);
+            z-index: 2000; display: none; flex-direction: column;
+            padding: 20px; animation: slideUp 0.3s ease;
+        }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+        #toast {
+            position: fixed; top: 30px; left: 50%; transform: translateX(-50%);
+            background: var(--success); color: white; padding: 10px 25px;
+            border-radius: 50px; z-index: 5000; display: none; font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div style="display:flex; align-items:center; gap:10px;">
+            <div style="width:35px; height:35px; background:var(--primary-gold); border-radius:50%; color:#000; display:flex; justify-content:center; align-items:center; font-weight:900;">B</div>
+            <h2 style="font-size:16px;">مرحباً بك في البرطال</h2>
+        </div>
+        <div class="points-display">
+            <i class="fa-solid fa-coins"></i>
+            <span id="top-points">0</span>
+        </div>
+    </header>
+
+    <div class="container" id="main-view">
+        
+        <div class="wallet-card">
+            <p style="color:var(--text-dim)">رصيدك الحالي بالدينار</p>
+            <div class="money-val"><span id="balance">0.000</span> <small style="font-size:14px">DT</small></div>
+            <p style="font-size:12px; color:var(--success)">بإمكانك السحب عند الوصول لـ 10.000 DT</p>
+        </div>
+
+        <div class="convert-box">
+            <h4 style="margin-bottom:10px;">تحويل النقاط إلى نقود 🔄</h4>
+            <p style="font-size:12px; color:var(--text-dim); margin-bottom:15px;">كل 1000 نقطة = 1 دينار تونسي (النصف لك)</p>
+            <button class="btn btn-gold" id="convert-btn" onclick="convertPoints()" disabled>تحويل النقاط الآن</button>
+        </div>
+
+        <h3>المهام اليومية</h3>
+        <p style="font-size:12px; color:var(--text-dim); margin-bottom:15px;">أكمل المهام لجمع النقاط وتحويلها لاحقاً</p>
+
+        <div id="tasks">
+            <div class="task-card" onclick="openTask(15, 50, 'مشاهدة إعلان سريع')">
+                <div class="task-info">
+                    <div class="task-icon"><i class="fa-solid fa-bolt"></i></div>
+                    <div>
+                        <h4>إعلان سريع</h4>
+                        <p style="font-size:11px; color:var(--text-dim)">15 ثانية</p>
+                    </div>
+                </div>
+                <div class="reward-points">+50 نقطة</div>
+            </div>
+
+            <div class="task-card" onclick="openTask(45, 150, 'فيديو بريميوم')">
+                <div class="task-info">
+                    <div class="task-icon"><i class="fa-solid fa-star"></i></div>
+                    <div>
+                        <h4>مهمة بريميوم</h4>
+                        <p style="font-size:11px; color:var(--text-dim)">45 ثانية</p>
+                    </div>
+                </div>
+                <div class="reward-points">+150 نقطة</div>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="task-modal" class="modal">
+        <div style="text-align:center; margin-top:50px;">
+            <div id="timer" style="font-size:60px; font-weight:900; color:var(--primary-gold); margin-bottom:20px;">00</div>
+            <h2>جاري جمع النقاط...</h2>
+            <p style="color:var(--text-dim); margin-top:10px;">الرجاء عدم إغلاق التطبيق لضمان احتساب المهمة</p>
+            <div style="width:100%; height:250px; background:#111; border-radius:20px; margin-top:40px; display:flex; justify-content:center; align-items:center; border:1px solid #222;">
+                <p style="color:#333">[ مساحة إعلانية - شركة الإعلانات ]</p>
+            </div>
+        </div>
+    </div>
+
+    <nav>
+        <div class="nav-item active"><i class="fa-solid fa-house"></i><span>الرئيسية</span></div>
+        <div class="nav-item" onclick="alert('قسم السحب: D17 قريباً')"><i class="fa-solid fa-wallet"></i><span>السحب</span></div>
+        <div class="nav-item"><i class="fa-solid fa-users"></i><span>الإحالة</span></div>
+        <div class="nav-item"><i class="fa-solid fa-user-gear"></i><span>حسابي</span></div>
+    </nav>
+
+    <div id="toast"></div>
+
+    <script>
+        // المتغيرات (Logic)
+        let userPoints = 0;
+        let userBalance = 0.000;
+        const EXCHANGE_RATE = 1000; // 1000 نقطة تعادل 1 دينار بعد خصم نسبتك
+
+        // فتح المهمة
+        function openTask(sec, points, title) {
+            const modal = document.getElementById('task-modal');
+            const timerEl = document.getElementById('timer');
+            modal.style.display = 'flex';
+            
+            let timeLeft = sec;
+            timerEl.innerText = timeLeft;
+
+            const interval = setInterval(() => {
+                timeLeft--;
+                timerEl.innerText = timeLeft;
+                if(timeLeft <= 0) {
+                    clearInterval(interval);
+                    finishTask(points);
+                }
+            }, 1000);
+        }
+
+        // إنهاء المهمة وإضافة النقاط
+        function finishTask(points) {
+            userPoints += points;
+            updateUI();
+            document.getElementById('task-modal').style.display = 'none';
+            showToast(`مبروك! حصلت على ${points} نقطة 🪙`);
+        }
+
+        // تحويل النقاط إلى نقود (المعادلة التونسية)
+        function convertPoints() {
+            if(userPoints >= 100) { // الحد الأدنى للتحويل هو 100 نقطة مثلاً
+                // المعادلة: النقود المضافة = النقاط / سعر الصرف
+                // ملاحظة: سعر الصرف (1000) تم ضبطه مسبقاً ليأخذ بعين الاعتبار عمولتك (الـ 50%)
+                let moneyAdded = userPoints / EXCHANGE_RATE;
+                userBalance += moneyAdded;
+                
+                showToast(`تم تحويل النقاط إلى ${moneyAdded.toFixed(3)} DT ✅`);
+                userPoints = 0; // تصفير النقاط بعد التحويل
+                updateUI();
+            }
+        }
+
+        // تحديث الواجهة
+        function updateUI() {
+            document.getElementById('top-points').innerText = userPoints;
+            document.getElementById('balance').innerText = userBalance.toFixed(3);
+            
+            // تفعيل زر التحويل إذا كان هناك نقاط
+            const btn = document.getElementById('convert-btn');
+            if(userPoints >= 100) {
+                btn.disabled = false;
+                btn.innerText = `تحويل ${userPoints} نقطة الآن`;
+            } else {
+                btn.disabled = true;
+                btn.innerText = `تحتاج 100 نقطة على الأقل`;
+            }
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.style.display = 'block';
+            setTimeout(() => t.style.display='none', 3000);
+        }
+    </script>
+</body>
+</html>
